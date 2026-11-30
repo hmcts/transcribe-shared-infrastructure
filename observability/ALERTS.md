@@ -154,27 +154,30 @@ ISO 8601 durations as the Terraform takes them.
 | [upload-jobs-stuck](#upload-jobs-stuck) | `kql/alert_dictation_upload_jobs_stuck.kql` | `oldest_waiting_min` (Maximum, GreaterThan, 120) | PT6H / PT30M | 2 | `jurisdiction` | service team |
 | [upload-transfer-failures](#upload-transfer-failures) | `kql/alert_dictation_upload_transfer_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3), provisional | PT1H / PT15M, provisional | 2, provisional | `jurisdiction` | service team |
 | [poller-stalled](#poller-stalled) | `kql/alert_recording_poller_stalled.kql` | `last_success_age_s` (Minimum, GreaterThan, 600) | PT10M / PT5M | 1 | none | service team |
-| [stuck-jobs](#stuck-jobs) | `kql/alert_recording_stuck_jobs.kql` | `stuck` (Maximum, GreaterThan, 0) | PT15M / PT5M | 2 | `state` | service team |
+| [stuck-jobs](#stuck-jobs) | `kql/alert_recording_stuck_jobs.kql` | `stuck` (Maximum, GreaterThan, 0) | PT15M / PT5M | 2 | `jurisdiction`, `state` | service team |
 | [oldest-waiting](#oldest-waiting) | `kql/alert_recording_oldest_waiting.kql` | `oldest_waiting_min` (Maximum, GreaterThan, 20) | PT15M / PT5M | 2 | none | service team |
-| [failed-jobs](#failed-jobs) | `kql/alert_recording_failed_jobs.kql` | `failed_pct` (Maximum, GreaterThan, 10). `min_jobs` 5 | PT1H / PT15M | 2 | `source` | service team |
-| [speech-timeouts-throttling](#speech-timeouts-throttling) | `kql/alert_recording_speech_timeouts_throttling.kql` | `failures` (Total, GreaterThan, 5) | PT30M / PT10M | 2 | `error_code` | service team |
-| [speech-connection-failures](#speech-connection-failures) | `kql/alert_recording_speech_connection_failures.kql` | `failures` (Total, GreaterThan, 5) | PT30M / PT10M | 2 | `error_code` | service team |
+| [failed-jobs](#failed-jobs) | `kql/alert_recording_failed_jobs.kql` | `failed_pct` (Maximum, GreaterThan, 10). `min_jobs` 5 | PT1H / PT15M | 2 | `jurisdiction`, `source` | service team |
+| [speech-timeouts-throttling](#speech-timeouts-throttling) | `kql/alert_recording_speech_timeouts_throttling.kql` | `failures` (Total, GreaterThan, 5) | PT30M / PT10M | 2 | `jurisdiction`, `error_code` | service team |
+| [speech-connection-failures](#speech-connection-failures) | `kql/alert_recording_speech_connection_failures.kql` | `failures` (Total, GreaterThan, 5) | PT30M / PT10M | 2 | `jurisdiction`, `error_code` | service team |
 | [storage-failed](#storage-failed) | `kql/alert_recording_storage_failed.kql` | `failures` (Total, GreaterThan, 0) | PT15M / PT5M | 2 | `jurisdiction`, `operation`, `error_code` | service team |
 | [upload-failures](#upload-failures) | `kql/alert_recording_upload_failures.kql` | `failures` (Total, GreaterThan, 10) | PT1H / PT15M | 3 | `jurisdiction`, `outcome`, `error_code` | service team |
 | [availability-test](#availability-test) | none: a metric alert on each availability test | failed locations (GreaterThanOrEqual, 2 of 5) | PT5M / PT1M | dictation 1, recording 0 | the test | service team |
 
 Notes on the table:
 
-- **Jurisdiction (DIAAT-205).** The dictation alerts, storage-failed, upload-failures and
-  ownership-violation have a `jurisdiction` dimension (the code, e.g. `ET`), so each jurisdiction
-  is alerted on, and named in the alert, on its own: the threshold, and a minimum such as
-  autosave-stalled's `sessions >= 5`, applies per jurisdiction. `none` is telemetry without a
-  jurisdiction (from before transcribe-api recorded it, or a request with no jurisdiction, such
-  as a global administrator's). Alerts on what jurisdictions share are not split: the service
-  alerts, dependency-down, the AI spikes, poller-stalled, oldest-waiting and the availability
-  test. stuck-jobs, failed-jobs, speech-timeouts-throttling and speech-connection-failures are
-  not split yet: they read metrics, which carry no jurisdiction; splitting them means basing
-  them on events instead.
+- **Jurisdiction (DIAAT-205).** The dictation alerts, the recording alerts on work (stuck-jobs,
+  failed-jobs, speech-timeouts-throttling, speech-connection-failures, storage-failed,
+  upload-failures) and ownership-violation have a `jurisdiction` dimension (the code, e.g. `ET`),
+  so each jurisdiction is alerted on, and named in the alert, on its own: the threshold, and a
+  minimum such as autosave-stalled's `sessions >= 5` or failed-jobs' `min_jobs`, applies per
+  jurisdiction. `none` is telemetry without a jurisdiction (from before transcribe-api recorded
+  it, or work with none, such as a global administrator's request). stuck-jobs reads the
+  `transcription.jobs.stuck_by_jurisdiction` gauge, and falls back to the total gauge as
+  jurisdiction `all` where a release of transcribe-api does not report it yet. failed-jobs counts
+  `job.finished` events (one per job, as the counter it replaces). The Speech alerts read the
+  call-failure counter, which carries the job's jurisdiction. Alerts on what jurisdictions share
+  are not split: the service alerts, dependency-down, the AI spikes, poller-stalled,
+  oldest-waiting and the availability test.
 - **Dimensions on the dictation count alerts.** The heritage dictation rules for session,
   submission, document and upload-job failures had no dimensions, so the threshold applied to the
   total of all codes. The merged queries return `error_code` (and `source` for documents). Adding

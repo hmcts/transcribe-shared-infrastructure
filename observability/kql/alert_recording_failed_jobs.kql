@@ -1,25 +1,36 @@
-// ALERT (DIAAT-285): failed recording jobs above a rate, by failure source.
+// ALERT (DIAAT-285): failed recording jobs above a rate, by jurisdiction and failure source.
 //
 // Measure: failed_pct = 100 * jobs that ended in error from a source / all jobs that
-//   finished in the window. Source: counter transcription.jobs.finished, emitted only by
-//   the recording batch poller (transcribe-api-worker), so no area filter: metric
-//   dimensions do not carry hmcts.area (decision 1).
+//   finished in the window, in the same jurisdiction (DIAAT-205). Source: "job.finished",
+//   recorded once per job with the transcription.jobs.finished count it replaces here
+//   (job_telemetry.record_job_finished), in the job's journey and jurisdiction. The event
+//   name is also dictation's, so the area filter is required: hmcts.area, or the journey
+//   type's prefix.
 //   hmcts.failure.source: application (our code, database, blob storage), dependency
 //   (Azure Speech) or queue (never processed). Outcome "failure" (the caller's audio or
 //   request was rejected) is excluded: not actionable by the service team.
 // Fires when failed_pct > observability_alert_thresholds.failed_jobs_pct, for any source.
 // Parameter (prepended by Terraform as a let): min_jobs, the fewest finished jobs in
-//   the window for a rate to count. To run in Logs: prepend `let min_jobs = 5;`.
-// Output (AC3): the source, counts and a percentage.
-let finished = customMetrics
-    | where name == "transcription.jobs.finished"
+//   the window, in the jurisdiction, for a rate to count. To run in Logs: prepend
+//   `let min_jobs = 5;`.
+// Output (AC3): the jurisdiction, the source, counts and a percentage.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET) and source; "none" for a job without one.
+let finished = customEvents
+    | where name == "job.finished"
+    | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
+        tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
+    | where area == "recording"
     | extend
         outcome = tostring(customDimensions["hmcts.outcome"]),
-        source = tostring(customDimensions["hmcts.failure.source"]);
-let total = toscalar(finished | summarize sum(value));
+        source = tostring(customDimensions["hmcts.failure.source"]),
+        jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none");
+let totals = finished
+    | summarize total = sum(itemCount) by jurisdiction;
 finished
 | where outcome == "error"
-| summarize failed = sum(value) by source
+| summarize failed = sum(itemCount) by jurisdiction, source
+| join kind=inner totals on jurisdiction
 | where total >= min_jobs
 | extend failed_pct = round(100.0 * failed / total, 1)
-| project source, failed, failed_pct
+| project jurisdiction, source, failed, failed_pct

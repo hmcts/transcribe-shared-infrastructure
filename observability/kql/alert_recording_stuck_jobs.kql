@@ -1,15 +1,30 @@
-// ALERT (DIAAT-285): stuck recording jobs.
+// ALERT (DIAAT-285): stuck recording jobs, per jurisdiction (DIAAT-205).
 //
-// Measure: the peak of transcription.jobs.stuck in the window, by job.state (waiting =
-//   never started by Azure Speech; running = started, not finished). Max across
+// Measure: the peak of transcription.jobs.stuck_by_jurisdiction in the window, by job.state
+//   (waiting = never started by Azure Speech; running = started, not finished) and
+//   hmcts.jurisdiction (the jurisdiction the recording was uploaded in). Max across
 //   replicas: each reports the database-wide value, never sum. Exported by
 //   transcribe-api-worker; recording-only metric, so no area filter: metric dimensions
-//   do not carry hmcts.area (decision 1).
+//   do not carry hmcts.area (decision 1). The gauge reports only states and jurisdictions
+//   with stuck jobs.
+// Fallback: where transcribe-api does not report it yet (an environment running a release
+//   from before it), the window has none of it, and the total gauge
+//   transcription.jobs.stuck is used instead, as jurisdiction "all". With nothing stuck
+//   the total is 0 and nothing fires either way. Remove once every environment reports it.
 // Fires when stuck > observability_alert_thresholds.stuck_jobs (0). Thresholds for "stuck":
 //   JOB_STUCK_WAITING_SECONDS and JOB_STUCK_RUNNING_SECONDS in the API's settings.
-// Output (AC3): the state and a count. Job IDs: recording_stuck_jobs.kql.
-customMetrics
-| where name == "transcription.jobs.stuck"
-| extend state = tostring(customDimensions["job.state"])
-| summarize stuck = max(value) by state
-| project state, stuck
+// Output (AC3): the jurisdiction, the state and a count. Job IDs: recording_stuck_jobs.kql.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for a job without one.
+let by_jurisdiction = customMetrics
+    | where name == "transcription.jobs.stuck_by_jurisdiction"
+    | extend state = tostring(customDimensions["job.state"]),
+        jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none");
+let reported = toscalar(by_jurisdiction | count) > 0;
+let totals = customMetrics
+    | where name == "transcription.jobs.stuck"
+    | where not(reported)
+    | extend state = tostring(customDimensions["job.state"]), jurisdiction = "all";
+union by_jurisdiction, totals
+| summarize stuck = max(value) by jurisdiction, state
+| project jurisdiction, state, stuck
