@@ -22,7 +22,8 @@
 # with `let <table> = <table> | where <jurisdiction matches>;` for the tables that carry it
 # (local.obs_jurisdiction_tables), which shadows the table for the rest of the query. A
 # panel that reads none of them (metrics, availability tests), or whose numbers would be
-# half filtered (all_jurisdictions = true: metrics joined to events, background checks),
+# half filtered (all_jurisdictions = true: metrics joined to events, background checks,
+# a shared bill split by usage),
 # ignores the filter and says "(all jurisdictions)" in its title.
 
 locals {
@@ -566,6 +567,9 @@ locals {
           title         = "Actual cost allocated to features by usage share, per day"
           query         = local.obs_cost_allocation_query
           visualization = "table"
+          # A whole bill split by usage share: filtering the usage, not the bill, would
+          # give the selected jurisdiction every other jurisdiction's cost.
+          all_jurisdictions = true
           } : {
           name  = "cost-allocation"
           title = "Actual cost allocated to features by usage share"
@@ -576,6 +580,8 @@ locals {
           title         = "Azure Speech batch cost allocated to recording hearings, per day"
           query         = local.obs_cost_by_hearing_query
           visualization = "table"
+          # As cost-allocation: the daily bill is shared, so the usage it is split by is too.
+          all_jurisdictions = true
           } : {
           name  = "cost-by-hearing"
           title = "Azure Speech batch cost allocated to recording hearings"

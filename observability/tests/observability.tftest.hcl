@@ -214,6 +214,15 @@ run "cost_panels_with_the_billing_export" {
     ])
     error_message = "With the export configured, both cost panels query it, for the listed resources only."
   }
+
+  assert {
+    condition = alltrue([
+      for item in local.obs_workbook_json["ai-usage"].items :
+      !strcontains(item.content.query, "{Jurisdiction}") && endswith(item.content.title, " (all jurisdictions)")
+      if contains(["cost-allocation", "cost-by-hearing"], item.name)
+    ])
+    error_message = "The cost panels split a shared bill by usage: they ignore the Jurisdiction filter (filtering only the usage would give one jurisdiction the whole bill)."
+  }
 }
 
 run "billing_export_needs_its_source" {
