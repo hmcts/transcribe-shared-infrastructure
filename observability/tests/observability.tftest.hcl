@@ -18,7 +18,7 @@ run "workbooks_and_tests_without_alerts" {
   command = plan
 
   assert {
-    condition     = toset(keys(azurerm_application_insights_workbook.observability)) == toset(["service-health", "dictation", "recording", "workload", "ai-usage"])
+    condition     = toset(keys(azurerm_application_insights_workbook.observability)) == toset(["overview", "service-health", "dictation", "recording", "workload", "ai-usage"])
     error_message = "One workbook per view."
   }
 
@@ -53,6 +53,35 @@ run "jurisdiction_filter" {
       [for item in local.obs_workbook_json[panel[0]].items : !strcontains(item.content.query, "{Jurisdiction}") && endswith(item.content.title, " (all jurisdictions)") if item.name == panel[1]][0]
     ])
     error_message = "Panels on metrics (including \"hmcts.ai.requests\", a name, not the requests table) and panels marked all_jurisdictions ignore the filter and say so."
+  }
+}
+
+# DIAAT-205: the Overview shows other views' panels as they are on their own view.
+run "overview_shows_the_views_panels" {
+  command = plan
+
+  assert {
+    condition = alltrue(flatten([
+      for group in local.obs_overview_panels : [
+        for panel in group.panels : [
+          for item in local.obs_workbook_json["overview"].items : alltrue([
+            item.customWidth == "50",
+            item.content == one([for source in local.obs_workbook_json[group.view].items : source.content if source.name == panel]),
+          ]) if item.name == "${group.view}-${panel}"
+        ]
+      ]
+    ]))
+    error_message = "Each Overview panel has its view's query, title (and Jurisdiction behaviour) and chart, at half width."
+  }
+
+  assert {
+    condition     = length([for item in local.obs_workbook_json["overview"].items : item if item.type == 3]) == length(flatten([for group in local.obs_overview_panels : group.panels]))
+    error_message = "Every listed panel is on the Overview."
+  }
+
+  assert {
+    condition     = alltrue([for view in values(local.obs_workbook_json) : strcontains(view.items[0].content.json, "[Overview](")])
+    error_message = "Every view links to the Overview."
   }
 }
 

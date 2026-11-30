@@ -19,7 +19,7 @@ validation procedure is in [VALIDATION.md](VALIDATION.md).
   an environment, query its resource. No query splits by environment.
 - **The time range comes from the caller** (a workbook, an alert window, or Logs). The files take
   no parameters, except the cost queries' placeholders.
-- **Workbooks** (`observability-workbooks.tf` in the repository root): service health, dictation, recording, workload and AI usage, one
+- **Workbooks** (`observability-workbooks.tf` in the repository root): the Overview, a landing page showing the headline panels of the other views (the same queries, by reference), then service health, dictation, recording, workload and AI usage, one
   set per environment. Each panel is one of these files, sometimes with a `project` for its chart.
   Until they are created (PlatOps must allow the resource type), run the files in Logs.
 - **Services** (`cloud_RoleName`): `transcribe-api` (the API pods), `transcribe-api-worker` (the

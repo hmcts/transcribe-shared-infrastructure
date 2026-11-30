@@ -31,7 +31,7 @@ The Terraform is in the repository root, one set per environment:
 
 | Root file | What |
 |---|---|
-| `observability-workbooks.tf` | the five views: service health, dictation, recording, workload, AI usage |
+| `observability-workbooks.tf` | the Overview (the landing page: every view's headline panels on one page) and the five views: service health, dictation, recording, workload, AI usage |
 | `observability-alerts.tf` | the alert rules and action groups (off: `observability_alerts_enabled`) |
 | `observability-availability-tests.tf` | standard availability tests, one per URL in `observability_availability_test_urls` |
 | `observability-variables.tf` | their inputs: switches, receivers, thresholds, billing export |

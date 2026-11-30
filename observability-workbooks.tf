@@ -1,4 +1,6 @@
 # Views (App Insights workbooks), defined as code, over the queries in observability/kql/:
+#   overview       - the landing page: the headline panels of every other view on one page,
+#                    two to a row, each view's under a heading that links to it (DIAAT-205);
 #   service-health - both areas: availability, errors, dependencies (DIAAT-277);
 #   dictation      - live dictation, submissions and documents (DIAAT-284);
 #   recording      - the recording pipeline: uploads, queue, Speech, post-processing,
@@ -33,7 +35,7 @@ locals {
   # Workbook names are GUIDs derived from the product, environment and view, so they are
   # stable and the IDs are known before the workbooks exist (for the links between them).
   # The keys are listed here, not taken from local.obs_workbooks, which uses the links.
-  obs_workbook_keys = ["service-health", "dictation", "recording", "workload", "ai-usage"]
+  obs_workbook_keys = ["overview", "service-health", "dictation", "recording", "workload", "ai-usage"]
   obs_workbook_names = {
     for key in local.obs_workbook_keys :
     key => uuidv5("url", "https://hmcts.net/${var.product}/${var.env}/workbooks/${key}")
@@ -43,6 +45,7 @@ locals {
     key => "https://portal.azure.com/#resource/subscriptions/${split("/", local.obs_application_insights_id)[2]}/resourceGroups/${local.obs_resource_group_name}/providers/Microsoft.Insights/workbooks/${name}/workbook"
   }
   obs_workbook_links = join(" · ", [
+    "[Overview](${local.obs_workbook_urls["overview"]})",
     "[Service health](${local.obs_workbook_urls["service-health"]})",
     "[Dictation](${local.obs_workbook_urls["dictation"]})",
     "[Recording](${local.obs_workbook_urls["recording"]})",
@@ -94,7 +97,7 @@ locals {
 
   # One entry per view: a title, intro paragraphs and one panel per section: a query and
   # its visualization or, with text, a note. Charts project the columns they plot.
-  obs_workbooks = {
+  obs_detail_workbooks = {
     "service-health" = {
       title = "Service health"
       intro = [
@@ -591,6 +594,39 @@ locals {
     }
   }
 
+  # The Overview: headline panels of the other views, by reference to their sections, so each
+  # has the same query, chart and Jurisdiction behaviour as on its own view (one() fails the
+  # plan if a referenced panel is renamed or removed). Two to a row: an even number per view.
+  obs_overview_panels = [
+    { view = "service-health", panels = ["endpoint-availability", "server-error-rate", "journey-availability", "dependency-up"] },
+    { view = "dictation", panels = ["session-outcomes", "start-latency", "submissions", "document-outcomes"] },
+    { view = "recording", panels = ["journey-availability", "queue-jobs", "failures-by-source", "upload-outcomes"] },
+    { view = "workload", panels = ["throughput", "daily-volume-chart"] },
+    { view = "ai-usage", panels = ["tokens-by-feature", "audio-hours"] },
+  ]
+  obs_overview = {
+    title = "Overview"
+    intro = [
+      "The headline panels of every view on one page. Each heading links to its view, with every panel and its caveats.",
+    ]
+    sections = flatten([
+      for group in local.obs_overview_panels : concat(
+        [{
+          name  = "${group.view}-heading"
+          title = local.obs_detail_workbooks[group.view].title
+          text  = "[Open ${local.obs_detail_workbooks[group.view].title}](${local.obs_workbook_urls[group.view]}) for every panel."
+        }],
+        [
+          for panel in group.panels : merge(
+            one([for section in local.obs_detail_workbooks[group.view].sections : section if section.name == panel]),
+            { name = "${group.view}-${panel}", width = "50" },
+          )
+        ],
+      )
+    ])
+  }
+  obs_workbooks = merge(local.obs_detail_workbooks, { overview = local.obs_overview })
+
   # Whether each section's panel follows the Jurisdiction filter (see the header).
   obs_section_filtered = {
     for key, view in local.obs_workbooks : key => [
@@ -659,7 +695,7 @@ locals {
           },
         ],
         [
-          for i, section in view.sections : jsondecode(try(section.text, null) != null ? jsonencode({
+          for i, section in view.sections : merge(jsondecode(try(section.text, null) != null ? jsonencode({
             type    = 1
             name    = section.name
             content = { json = "### ${section.title}\n\n${section.text}" }
@@ -676,7 +712,7 @@ locals {
               timeContextFromParameter = "TimeRange"
               visualization            = section.visualization
             }
-          }))
+          })), jsondecode(try(section.width, null) != null ? jsonencode({ customWidth = section.width }) : "{}"))
         ],
       )
       fallbackResourceIds = [local.obs_application_insights_id]
