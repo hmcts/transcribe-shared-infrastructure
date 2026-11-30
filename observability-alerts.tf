@@ -73,7 +73,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThan"
       threshold   = local.obs_t.ownership_violations
-      dimensions  = ["area", "outcome", "resource_type", "action"]
+      dimensions  = ["area", "jurisdiction", "outcome", "resource_type", "action"]
       window      = "PT10M"
       frequency   = "PT5M"
       owner       = "security"
@@ -146,7 +146,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.dictation_session_failures
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -160,7 +160,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.speech_failures
-      dimensions  = ["error_code"]
+      dimensions  = ["jurisdiction", "error_code"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -174,7 +174,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.speech_unhealthy
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -188,7 +188,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.no_speech
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -203,7 +203,7 @@ locals {
       aggregation = "Maximum"
       operator    = "GreaterThan"
       threshold   = local.obs_t.autosave_stalled_pct
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -217,7 +217,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.submission_failures
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -231,7 +231,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.document_failures
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -245,7 +245,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.upload_job_failures
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT1H"
       frequency   = "PT15M"
       owner       = "service"
@@ -259,7 +259,7 @@ locals {
       aggregation = "Maximum"
       operator    = "GreaterThan"
       threshold   = local.obs_t.upload_job_stuck_minutes
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT6H"
       frequency   = "PT30M"
       owner       = "service"
@@ -273,7 +273,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThanOrEqual"
       threshold   = local.obs_t.upload_transfer_failures
-      dimensions  = []
+      dimensions  = ["jurisdiction"]
       window      = "PT1H"
       frequency   = "PT15M"
       owner       = "service"
@@ -373,7 +373,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThan"
       threshold   = local.obs_t.storage_failures
-      dimensions  = ["operation", "error_code"]
+      dimensions  = ["jurisdiction", "operation", "error_code"]
       window      = "PT15M"
       frequency   = "PT5M"
       owner       = "service"
@@ -387,7 +387,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThan"
       threshold   = local.obs_t.upload_failures
-      dimensions  = ["outcome", "error_code"]
+      dimensions  = ["jurisdiction", "outcome", "error_code"]
       window      = "PT1H"
       frequency   = "PT15M"
       owner       = "service"

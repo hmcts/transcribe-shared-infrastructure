@@ -8,14 +8,17 @@
 // transcribe-api-worker: "document.not_generated").
 // Area: dictation only (DIAAT-205, decision 1): hmcts.area, or the journey type's prefix.
 // Output: source (hmcts.journey.type), error_code (hmcts.error.code), failures (runs).
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where name == "document_generation.failed"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend source = tostring(customDimensions["hmcts.journey.type"]),
     outcome = tostring(customDimensions["hmcts.outcome"]),
     error_code = tostring(customDimensions["hmcts.error.code"])
 | where outcome == "error"
-| summarize failures = sum(itemCount) by source, error_code
-| project source, error_code, failures
+| summarize failures = sum(itemCount) by jurisdiction, source, error_code
+| project jurisdiction, source, error_code, failures

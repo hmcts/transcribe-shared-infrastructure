@@ -48,6 +48,14 @@ are recording's) or split by journey type or feature. Event names that both area
 `tests/check_kql_names.py` fails a `dictation_*` or `recording_*` file that does not filter. The
 full rule is in [README.md](README.md#telling-the-areas-apart).
 
+### The jurisdiction rule
+
+`hmcts.jurisdiction` (a jurisdiction's code) is on every request, event, log, exception and span
+of work in a jurisdiction (DIAAT-205), never on metrics. The measures below are unchanged: the
+workbooks' Jurisdiction parameter filters the panels that read those tables, and panels on
+metrics say "(all jurisdictions)". The full rule is in
+[README.md](README.md#telling-the-jurisdictions-apart).
+
 ## Service (DIAAT-277)
 
 Cross-area. Targets: 99% or 99.5% over a calendar month, **still to be confirmed** (DIAAT-277 AC3).

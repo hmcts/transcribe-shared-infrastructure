@@ -1,8 +1,9 @@
 # Telemetry names the KQL in ./kql and ./validation may use: <kind> <name>. GENERATED, do not edit.
-# Source: transcribe-api @ 3dbe07c (telemetry-contract.json, hmcts-otel conventions and
+# Source: transcribe-api @ 8d07ede (telemetry-contract.json, hmcts-otel conventions and
 # src/transcribe_api). Regenerate: tests/generate_telemetry_names.py --app-repo <path>.
 # Checked by tests/check_kql_names.py.
 event audit.write_failed
+event content.drift_detected
 event dependency.health_changed
 event dictation.no_speech_warning
 event dictation.paused
@@ -16,13 +17,22 @@ event document_generation.cancelled
 event document_generation.completed
 event document_generation.failed
 event document_generation.started
+event draft.cancelled
+event draft.completed
+event draft.failed
+event draft.started
 event job.created
 event job.finished
+event job.part_finished
 event job.poll_failed
 event job.queued
 event job.retried
 event job.storage_failed
 event job.stuck
+event live.cancelled
+event live.completed
+event live.failed
+event live.started
 event live_draft.autosave_stalled
 event live_draft.restore_finished
 event live_draft.save_failed
@@ -53,6 +63,10 @@ event onboarding.completed
 event onboarding.licence_check_failed
 event onboarding.step_viewed
 event page.viewed
+event preparation.cancelled
+event preparation.completed
+event preparation.failed
+event preparation.started
 event recording.completed
 event recording.failed
 event recording.new_clicked
@@ -65,7 +79,9 @@ event results_retrieval.cancelled
 event results_retrieval.completed
 event results_retrieval.failed
 event results_retrieval.started
+event security.jurisdiction_blocked
 event security.ownership_violation
+event settings.drift_detected
 event speaker_naming.cancelled
 event speaker_naming.completed
 event speaker_naming.failed
@@ -88,12 +104,20 @@ event speech_token.cancelled
 event speech_token.completed
 event speech_token.failed
 event speech_token.started
+event splitting.cancelled
+event splitting.completed
+event splitting.failed
+event splitting.started
 event submission.cancelled
 event submission.completed
 event submission.failed
 event submission.started
 event support.error_report_copied
 event support.error_report_downloaded
+event test.cancelled
+event test.completed
+event test.failed
+event test.started
 event title_generation.cancelled
 event title_generation.completed
 event title_generation.failed
@@ -161,6 +185,9 @@ attribute audio.format
 attribute audio.format_category
 attribute audit.action
 attribute class
+attribute content.default_only_count
+attribute content.edited_count
+attribute content.live_only_count
 attribute dependency.name
 attribute dependency.state
 attribute dictation.autosave_failures
@@ -198,11 +225,14 @@ attribute hmcts.failure.source
 attribute hmcts.journey.id
 attribute hmcts.journey.parent_id
 attribute hmcts.journey.type
+attribute hmcts.jurisdiction
 attribute hmcts.outcome
 attribute hmcts.request.id
 attribute hmcts.speech.mode
 attribute hmcts.stage
 attribute http.response.status_code
+attribute job.part_count
+attribute job.part_index
 attribute job.processing_ms
 attribute job.queue_wait_ms
 attribute job.retry.attempt
@@ -227,6 +257,11 @@ attribute recording.mode
 attribute security.action
 attribute security.outcome
 attribute security.resource_type
+attribute settings.features_changed_count
+attribute settings.template_changed
+attribute settings.wording_default_only_count
+attribute settings.wording_edited_count
+attribute settings.wording_live_only_count
 attribute source
 attribute speakers.segment_seconds
 attribute speech.api_version
@@ -242,6 +277,8 @@ attribute speech.region
 attribute speech.retry_after_s
 attribute speech.session_id
 attribute speech.stop_reason
+attribute split.forced_cut_count
+attribute split.part_count
 attribute storage.operation
 attribute transcript.postprocess_step
 attribute transcript.segment_count
@@ -255,15 +292,20 @@ attribute upload.retry_attempt
 attribute upload.source
 attribute webhook.notification
 stage document_generation
+stage draft
+stage live
 stage minutes_edit
 stage minutes_generation
 stage notification
+stage preparation
 stage result_processing
 stage results_retrieval
 stage speaker_naming
 stage speech_submission
 stage speech_token
+stage splitting
 stage submission
+stage test
 stage title_generation
 stage transcript_persistence
 stage transcript_postprocessing

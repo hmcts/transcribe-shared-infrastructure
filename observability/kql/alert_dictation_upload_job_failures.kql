@@ -10,13 +10,16 @@
 // Area: dictation only (DIAAT-205, decision 1). job.finished is also recording's batch
 // job event, so the area filter is required: hmcts.area, or the journey type's prefix.
 // Output: error_code (hmcts.error.code), failures (jobs ended in error).
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where name == "job.finished"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend outcome = tostring(customDimensions["hmcts.outcome"]),
     error_code = tostring(customDimensions["hmcts.error.code"])
 | where outcome == "error"
-| summarize failures = sum(itemCount) by error_code
-| project error_code, failures
+| summarize failures = sum(itemCount) by jurisdiction, error_code
+| project jurisdiction, error_code, failures

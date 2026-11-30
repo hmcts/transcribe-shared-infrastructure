@@ -8,20 +8,25 @@
 // no end is still running, or was lost (instance restarted or crashed mid-job).
 // Area: dictation only (DIAAT-205, decision 1). job.finished is also recording's batch
 // job event, so the area filter is required: hmcts.area, or the journey type's prefix.
-// Output: one row, stuck = unfinished jobs, oldest_waiting_min = age in minutes of the
-// oldest of them (empty when none; no ID). Heritage output was one row per job with
+// Output: one row per jurisdiction, stuck = unfinished jobs, oldest_waiting_min = age in
+// minutes of the oldest of them (empty when none; no ID). Heritage output was one row per job with
 // age_minutes; the Maximum is the same.
 // Caveat: jobs waiting for the poller (uploaded, not picked up) are not visible: there is
 // no queue metric in Phase 1.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where name in ("transcription.started", "job.finished")
 | where tostring(customDimensions["hmcts.journey.type"]) == "dictation.transcription"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = tostring(customDimensions["hmcts.jurisdiction"])
 | summarize started = minif(timestamp, name == "transcription.started"),
-    finished = countif(name == "job.finished")
+    finished = countif(name == "job.finished"),
+    jurisdiction = max(jurisdiction)
     by journey_id = tostring(customDimensions["hmcts.journey.id"])
 | where isnotnull(started) and finished == 0
-| summarize stuck = count(), oldest_waiting_min = round((now() - min(started)) / 1m, 0)
-| project stuck, oldest_waiting_min
+| extend jurisdiction = coalesce(jurisdiction, "none")
+| summarize stuck = count(), oldest_waiting_min = round((now() - min(started)) / 1m, 0) by jurisdiction
+| project jurisdiction, stuck, oldest_waiting_min

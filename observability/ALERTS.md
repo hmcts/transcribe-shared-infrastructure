@@ -138,38 +138,49 @@ ISO 8601 durations as the Terraform takes them.
 | [service-unavailable](#service-unavailable) | `kql/alert_service_unavailable.kql` | `availability_pct` (Minimum, LessThan): dictation 90, recording 95, to be agreed. `min_requests`: dictation 20, recording 10, to be agreed | PT15M / PT5M | dictation 1, recording 0 | `cloud_RoleName`, `area` | service team |
 | [server-errors](#server-errors) | `kql/alert_service_server_errors.kql` | `server_error_pct` (Maximum, GreaterThan): dictation 2, recording 5, to be agreed. `min_requests` 20 | dictation PT30M / PT10M, recording PT1H / PT15M, to be agreed | dictation 2, recording 3 | `cloud_RoleName`, `area` | service team |
 | [dependency-down](#dependency-down) | `kql/alert_service_dependency_down.kql` | `up` (Maximum, LessThan, 1) | PT10M (`dependency_down_minutes`) / PT5M | 1 | `dependency` | service team |
-| [ownership-violation](#ownership-violation) | `kql/alert_service_ownership_violation.kql` | `violations` (Total, GreaterThan, 0) | dictation PT10M / PT5M, recording PT5M / PT5M, to be agreed | 1 | `area`, `outcome`, `resource_type`, `action` | Security |
+| [ownership-violation](#ownership-violation) | `kql/alert_service_ownership_violation.kql` | `violations` (Total, GreaterThan, 0) | dictation PT10M / PT5M, recording PT5M / PT5M, to be agreed | 1 | `area`, `jurisdiction`, `outcome`, `resource_type`, `action` | Security |
 | [ownership-violation-test](#ownership-violation-test) | `kql/alert_service_ownership_violation_test.kql` | `violations` (Total, GreaterThan, 0) | PT5M / PT5M | 4, named `[TEST]` | `outcome` | Security |
 | [ai-usage-spike](#ai-usage-spike) | `kql/alert_service_ai_usage_spike.kql` | `spike_ratio` (Maximum, GreaterThan, 3). `min_baseline_hours`: recording 1; dictation had another rule (both days at least 2 hours), to be agreed | P2D / dictation PT6H, recording PT1H, to be agreed | dictation 2, recording 3 | `feature` | service team |
 | [ai-token-spike](#ai-token-spike) | `kql/alert_service_ai_token_spike.kql` | `spike_ratio` (Maximum, GreaterThan, 3). `min_baseline_tokens`: to be agreed (dictation had both days at least 200,000 tokens; the file's Logs example is 10000) | P2D / PT6H | 2 | `feature` | service team |
 | [ui-errors](#ui-errors) | `kql/alert_service_ui_errors.kql` | `failures` (Total, GreaterThan, 20), provisional | PT1H / PT15M, provisional | 3, provisional | `error_type`, `source` | service team |
-| [dictation-session-failures](#dictation-session-failures) | `kql/alert_dictation_session_failures.kql` | `failures` (Total, GreaterThanOrEqual, 5) | PT30M / PT10M | 2 | none (heritage) | service team |
-| [speech-failures](#speech-failures) | `kql/alert_dictation_speech_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3) | PT30M / PT10M | 2 | `error_code` | service team |
-| [speech-unhealthy](#speech-unhealthy) | `kql/alert_dictation_speech_unhealthy.kql` | `failures` (Total, GreaterThanOrEqual, 3), provisional | PT30M / PT10M, provisional | 2, provisional | none | service team |
-| [no-speech](#no-speech) | `kql/alert_dictation_no_speech.kql` | `failures` (Total, GreaterThanOrEqual, 5), provisional | PT30M / PT10M, provisional | 2, provisional | none | service team |
-| [autosave-stalled](#autosave-stalled) | `kql/alert_dictation_autosave_stalled.kql` | `failed_pct` (Maximum, GreaterThan, 10), with `\| where sessions >= 5` appended | PT30M / PT10M | 2 | none | service team |
-| [submission-failures](#submission-failures) | `kql/alert_dictation_submission_failures.kql` | `failures` (Total, GreaterThanOrEqual, 2) | PT30M / PT10M | 2 | none (heritage) | service team |
-| [document-generation-failures](#document-generation-failures) | `kql/alert_dictation_document_generation_failures.kql` | `failures` (Total, GreaterThanOrEqual, 2) | PT30M / PT10M | 2 | none (heritage) | service team |
-| [upload-job-failures](#upload-job-failures) | `kql/alert_dictation_upload_job_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3) | PT1H / PT15M | 2 | none (heritage) | service team |
-| [upload-jobs-stuck](#upload-jobs-stuck) | `kql/alert_dictation_upload_jobs_stuck.kql` | `oldest_waiting_min` (Maximum, GreaterThan, 120) | PT6H / PT30M | 2 | none | service team |
-| [upload-transfer-failures](#upload-transfer-failures) | `kql/alert_dictation_upload_transfer_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3), provisional | PT1H / PT15M, provisional | 2, provisional | none | service team |
+| [dictation-session-failures](#dictation-session-failures) | `kql/alert_dictation_session_failures.kql` | `failures` (Total, GreaterThanOrEqual, 5) | PT30M / PT10M | 2 | `jurisdiction` | service team |
+| [speech-failures](#speech-failures) | `kql/alert_dictation_speech_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3) | PT30M / PT10M | 2 | `jurisdiction`, `error_code` | service team |
+| [speech-unhealthy](#speech-unhealthy) | `kql/alert_dictation_speech_unhealthy.kql` | `failures` (Total, GreaterThanOrEqual, 3), provisional | PT30M / PT10M, provisional | 2, provisional | `jurisdiction` | service team |
+| [no-speech](#no-speech) | `kql/alert_dictation_no_speech.kql` | `failures` (Total, GreaterThanOrEqual, 5), provisional | PT30M / PT10M, provisional | 2, provisional | `jurisdiction` | service team |
+| [autosave-stalled](#autosave-stalled) | `kql/alert_dictation_autosave_stalled.kql` | `failed_pct` (Maximum, GreaterThan, 10), with `\| where sessions >= 5` appended | PT30M / PT10M | 2 | `jurisdiction` | service team |
+| [submission-failures](#submission-failures) | `kql/alert_dictation_submission_failures.kql` | `failures` (Total, GreaterThanOrEqual, 2) | PT30M / PT10M | 2 | `jurisdiction` | service team |
+| [document-generation-failures](#document-generation-failures) | `kql/alert_dictation_document_generation_failures.kql` | `failures` (Total, GreaterThanOrEqual, 2) | PT30M / PT10M | 2 | `jurisdiction` | service team |
+| [upload-job-failures](#upload-job-failures) | `kql/alert_dictation_upload_job_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3) | PT1H / PT15M | 2 | `jurisdiction` | service team |
+| [upload-jobs-stuck](#upload-jobs-stuck) | `kql/alert_dictation_upload_jobs_stuck.kql` | `oldest_waiting_min` (Maximum, GreaterThan, 120) | PT6H / PT30M | 2 | `jurisdiction` | service team |
+| [upload-transfer-failures](#upload-transfer-failures) | `kql/alert_dictation_upload_transfer_failures.kql` | `failures` (Total, GreaterThanOrEqual, 3), provisional | PT1H / PT15M, provisional | 2, provisional | `jurisdiction` | service team |
 | [poller-stalled](#poller-stalled) | `kql/alert_recording_poller_stalled.kql` | `last_success_age_s` (Minimum, GreaterThan, 600) | PT10M / PT5M | 1 | none | service team |
 | [stuck-jobs](#stuck-jobs) | `kql/alert_recording_stuck_jobs.kql` | `stuck` (Maximum, GreaterThan, 0) | PT15M / PT5M | 2 | `state` | service team |
 | [oldest-waiting](#oldest-waiting) | `kql/alert_recording_oldest_waiting.kql` | `oldest_waiting_min` (Maximum, GreaterThan, 20) | PT15M / PT5M | 2 | none | service team |
 | [failed-jobs](#failed-jobs) | `kql/alert_recording_failed_jobs.kql` | `failed_pct` (Maximum, GreaterThan, 10). `min_jobs` 5 | PT1H / PT15M | 2 | `source` | service team |
 | [speech-timeouts-throttling](#speech-timeouts-throttling) | `kql/alert_recording_speech_timeouts_throttling.kql` | `failures` (Total, GreaterThan, 5) | PT30M / PT10M | 2 | `error_code` | service team |
 | [speech-connection-failures](#speech-connection-failures) | `kql/alert_recording_speech_connection_failures.kql` | `failures` (Total, GreaterThan, 5) | PT30M / PT10M | 2 | `error_code` | service team |
-| [storage-failed](#storage-failed) | `kql/alert_recording_storage_failed.kql` | `failures` (Total, GreaterThan, 0) | PT15M / PT5M | 2 | `operation`, `error_code` | service team |
-| [upload-failures](#upload-failures) | `kql/alert_recording_upload_failures.kql` | `failures` (Total, GreaterThan, 10) | PT1H / PT15M | 3 | `outcome`, `error_code` | service team |
+| [storage-failed](#storage-failed) | `kql/alert_recording_storage_failed.kql` | `failures` (Total, GreaterThan, 0) | PT15M / PT5M | 2 | `jurisdiction`, `operation`, `error_code` | service team |
+| [upload-failures](#upload-failures) | `kql/alert_recording_upload_failures.kql` | `failures` (Total, GreaterThan, 10) | PT1H / PT15M | 3 | `jurisdiction`, `outcome`, `error_code` | service team |
 | [availability-test](#availability-test) | none: a metric alert on each availability test | failed locations (GreaterThanOrEqual, 2 of 5) | PT5M / PT1M | dictation 1, recording 0 | the test | service team |
 
 Notes on the table:
 
+- **Jurisdiction (DIAAT-205).** The dictation alerts, storage-failed, upload-failures and
+  ownership-violation have a `jurisdiction` dimension (the code, e.g. `ET`), so each jurisdiction
+  is alerted on, and named in the alert, on its own: the threshold, and a minimum such as
+  autosave-stalled's `sessions >= 5`, applies per jurisdiction. `none` is telemetry without a
+  jurisdiction (from before transcribe-api recorded it, or a request with no jurisdiction, such
+  as a global administrator's). Alerts on what jurisdictions share are not split: the service
+  alerts, dependency-down, the AI spikes, poller-stalled, oldest-waiting and the availability
+  test. stuck-jobs, failed-jobs, speech-timeouts-throttling and speech-connection-failures are
+  not split yet: they read metrics, which carry no jurisdiction; splitting them means basing
+  them on events instead.
 - **Dimensions on the dictation count alerts.** The heritage dictation rules for session,
   submission, document and upload-job failures had no dimensions, so the threshold applied to the
   total of all codes. The merged queries return `error_code` (and `source` for documents). Adding
   them as dimensions would apply the threshold per code. Whether to do that is to be agreed; until
-  then, keep the heritage behaviour (no dimensions).
+  then, keep the heritage behaviour (no code dimension: the threshold applies to all codes, per
+  jurisdiction).
 - **Auto-resolve.** Every alert resolves itself when the condition clears, except the real
   ownership-violation alert in the heritage recording rules, which stayed open until someone
   closed it. The dictation rule resolved itself. Which behaviour to keep is to be agreed with

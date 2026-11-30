@@ -88,6 +88,33 @@ Event names shared by both areas, which always need the filter: `job.finished`,
 and `audit.write_failed`. `upload.validation_failed` is recording's server check; the
 browser's rejected file is `upload.file_rejected` (decision 3).
 
+## Telling the jurisdictions apart
+
+`hmcts.jurisdiction` (a jurisdiction's code, e.g. `IAC`, `ET`) is set by transcribe-api
+(hmcts-otel 0.4.0, DIAAT-205) on every request, event, log, exception and span:
+
+- a request carries its sign-in's jurisdiction (the verified token's, never a header),
+  browser events relayed by it included;
+- a poller's job carries the jurisdiction its recording or upload was made in.
+
+None is set for a global administrator, the health checks, the dependency checker, or
+anything from before the release. Metrics never carry it.
+
+Workbooks: the **Jurisdiction** parameter (All jurisdictions, `(none)`, then each code
+seen in the last 30 days) filters every panel that reads customEvents, requests,
+exceptions, traces or dependencies, without changing the queries: the panel's query is
+prefixed with `let <table> = <table> | where ...;`, which shadows the table
+(`observability-workbooks.tf`). Panels on metrics or availability tests, and those that
+would be half filtered (`all_jurisdictions = true`), ignore it and say "(all
+jurisdictions)" in their titles.
+
+Alerts: the alerts on work are split by `jurisdiction` (`"none"` when unset); see
+[ALERTS.md](ALERTS.md#alert-summary). In a query:
+
+```kusto
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
+```
+
 ## Conventions
 
 - Each file starts with a `//` comment: the measure, the formula, the source events

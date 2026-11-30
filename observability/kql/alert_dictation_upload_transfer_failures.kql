@@ -15,11 +15,14 @@
 // bound). Recording uploads go through the API and fail as upload.failed instead
 // (alert_recording_upload_failures.kql).
 // Output: error_code (hmcts.error.code), failures (files not sent).
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where name == "upload.transfer_failed"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]), "dictation")
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend error_code = tostring(customDimensions["hmcts.error.code"])
-| summarize failures = sum(itemCount) by error_code
-| project error_code, failures
+| summarize failures = sum(itemCount) by jurisdiction, error_code
+| project jurisdiction, error_code, failures

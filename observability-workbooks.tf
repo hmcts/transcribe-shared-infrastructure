@@ -16,6 +16,15 @@
 # environment, so the environment is which workbook you open (its name ends with it), and
 # each workbook links to its siblings. The time-range parameter is the period filter;
 # the queries are parameter-free.
+#
+# Jurisdiction (DIAAT-205): a second parameter filters the panels about work by
+# hmcts.jurisdiction, with no change to the queries: each such panel's query is prefixed
+# with `let <table> = <table> | where <jurisdiction matches>;` for the tables that carry it
+# (local.obs_jurisdiction_tables), which shadows the table for the rest of the query. A
+# panel that reads none of them (metrics, availability tests), or whose numbers would be
+# half filtered (all_jurisdictions = true: metrics joined to events, background checks,
+# a shared bill split by usage),
+# ignores the filter and says "(all jurisdictions)" in its title.
 
 locals {
   # Every .kql file in observability/kql/, by file name without the extension.
@@ -40,6 +49,29 @@ locals {
     "[Workload](${local.obs_workbook_urls["workload"]})",
     "[AI usage](${local.obs_workbook_urls["ai-usage"]})",
   ])
+
+  # DIAAT-205: the Jurisdiction filter. "*" is every jurisdiction, "-" telemetry with none.
+  obs_jurisdiction_tables = ["customEvents", "requests", "exceptions", "traces", "dependencies"]
+  obs_jurisdiction_filter = join("", [
+    for table in local.obs_jurisdiction_tables :
+    "let ${table} = ${table} | where \"{Jurisdiction}\" == \"*\" or tostring(customDimensions[\"hmcts.jurisdiction\"]) == iff(\"{Jurisdiction}\" == \"-\", \"\", \"{Jurisdiction}\");\n"
+  ])
+  # A table read as a table: not part of a name ("hmcts.ai.requests") or in a comment.
+  obs_jurisdiction_table_read = "(^|[\\s(,=])(${join("|", local.obs_jurisdiction_tables)})\\b"
+  # The jurisdictions seen in the last 30 days, after every jurisdiction and none.
+  obs_jurisdiction_options = <<-EOT
+    union customEvents, requests
+    | summarize by jurisdiction = tostring(customDimensions["hmcts.jurisdiction"])
+    | where isnotempty(jurisdiction)
+    | project value = jurisdiction, label = jurisdiction, selected = false, position = 2
+    | union (datatable(value: string, label: string, selected: bool, position: long) [
+        "*", "All jurisdictions", true, 0,
+        "-", "(none)", false, 1
+      ])
+    | order by position asc, label asc
+    | project value, label, selected
+  EOT
+  obs_jurisdiction_note    = "Jurisdiction filters the panels about work (sessions, submissions, documents, uploads, jobs and their errors). Panels marked (all jurisdictions) cover what jurisdictions share (health checks, dependencies, queue gauges, metrics) and ignore it. (none) is telemetry without a jurisdiction: health checks, global administrators, and anything from before jurisdictions were recorded."
 
   # Series for a p50/p95 chart from a query with p50_ms and p95_ms columns.
   obs_p50_p95 = "| mv-expand pct = pack_array(\"p50\", \"p95\") to typeof(string)\n| extend ms = iff(pct == \"p50\", p50_ms, p95_ms)"
@@ -111,6 +143,8 @@ locals {
           title         = "Dependency health changes"
           query         = local.obs_kql.service_dependency_health_changes
           visualization = "table"
+          # The background dependency checker: no jurisdiction.
+          all_jurisdictions = true
         },
         {
           name          = "exceptions-by-type"
@@ -335,6 +369,8 @@ locals {
           title         = "Post-processing stages: runs, failures and duration"
           query         = local.obs_kql.recording_stage_durations
           visualization = "table"
+          # Stage metrics (no jurisdiction) joined to stage events.
+          all_jurisdictions = true
         },
         {
           name          = "stage-failures"
@@ -441,6 +477,8 @@ locals {
           title         = "Recording jobs created and finished per day"
           query         = local.obs_kql.recording_workload_jobs_per_day
           visualization = "barchart"
+          # Job events and job metrics (no jurisdiction) together.
+          all_jurisdictions = true
         },
         {
           name          = "recording-audio-hours"
@@ -529,6 +567,9 @@ locals {
           title         = "Actual cost allocated to features by usage share, per day"
           query         = local.obs_cost_allocation_query
           visualization = "table"
+          # A whole bill split by usage share: filtering the usage, not the bill, would
+          # give the selected jurisdiction every other jurisdiction's cost.
+          all_jurisdictions = true
           } : {
           name  = "cost-allocation"
           title = "Actual cost allocated to features by usage share"
@@ -539,6 +580,8 @@ locals {
           title         = "Azure Speech batch cost allocated to recording hearings, per day"
           query         = local.obs_cost_by_hearing_query
           visualization = "table"
+          # As cost-allocation: the daily bill is shared, so the usage it is split by is too.
+          all_jurisdictions = true
           } : {
           name  = "cost-by-hearing"
           title = "Azure Speech batch cost allocated to recording hearings"
@@ -546,6 +589,14 @@ locals {
         },
       ]
     }
+  }
+
+  # Whether each section's panel follows the Jurisdiction filter (see the header).
+  obs_section_filtered = {
+    for key, view in local.obs_workbooks : key => [
+      for section in view.sections :
+      try(section.query, null) != null ? (!try(section.all_jurisdictions, false) && length(regexall(local.obs_jurisdiction_table_read, replace(section.query, "/(?m)^[ \\t]*//.*$/", ""))) > 0) : false
+    ]
   }
 
   obs_workbook_json = {
@@ -560,6 +611,7 @@ locals {
               json = join("\n\n", concat(
                 ["## ${view.title} (${var.env})"],
                 view.intro,
+                [local.obs_jurisdiction_note],
                 ["Views (${var.env}): ${local.obs_workbook_links}"],
               ))
             }
@@ -588,12 +640,26 @@ locals {
                     ]
                   }
                 },
+                {
+                  id           = "3f6c1b0e-8d2a-4e57-b9c4-6a1d2e7f9b30"
+                  version      = "KqlParameterItem/1.0"
+                  name         = "Jurisdiction"
+                  label        = "Jurisdiction"
+                  type         = 2
+                  isRequired   = true
+                  query        = local.obs_jurisdiction_options
+                  queryType    = 0
+                  resourceType = "microsoft.insights/components"
+                  timeContext  = { durationMs = 2592000000 }
+                  typeSettings = { additionalResourceOptions = [], showDefault = false }
+                  value        = "*"
+                },
               ]
             }
           },
         ],
         [
-          for section in view.sections : jsondecode(try(section.text, null) != null ? jsonencode({
+          for i, section in view.sections : jsondecode(try(section.text, null) != null ? jsonencode({
             type    = 1
             name    = section.name
             content = { json = "### ${section.title}\n\n${section.text}" }
@@ -602,8 +668,8 @@ locals {
             name = section.name
             content = {
               version                  = "KqlItem/1.0"
-              title                    = section.title
-              query                    = section.query
+              title                    = local.obs_section_filtered[key][i] ? section.title : "${section.title} (all jurisdictions)"
+              query                    = local.obs_section_filtered[key][i] ? "${local.obs_jurisdiction_filter}${section.query}" : section.query
               size                     = 0
               queryType                = 0
               resourceType             = "microsoft.insights/components"

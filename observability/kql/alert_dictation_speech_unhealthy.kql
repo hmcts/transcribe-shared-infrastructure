@@ -17,13 +17,17 @@
 // GreaterThanOrEqual 3 (as speech_failed_sessions), window PT30M, frequency PT10M,
 // severity 2, no dimensions. Overlaps "speech-failures", which also counts this event
 // per error code; this one pages on collapse even when the error codes are spread out.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where tostring(customDimensions["hmcts.journey.type"]) == "dictation.session"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend journey_id = tostring(customDimensions["hmcts.journey.id"])
 | summarize sessions = dcount(journey_id),
     failures = dcountif(journey_id, name == "speech.unhealthy")
+    by jurisdiction
 | extend failed_pct = round(100.0 * failures / sessions, 1)
-| project failures, failed_pct
+| project jurisdiction, failures, failed_pct
