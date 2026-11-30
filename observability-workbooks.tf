@@ -595,7 +595,7 @@ locals {
   obs_section_filtered = {
     for key, view in local.obs_workbooks : key => [
       for section in view.sections :
-      try(section.query, null) != null && !try(section.all_jurisdictions, false) && length(regexall(local.obs_jurisdiction_table_read, replace(section.query, "/(?m)^[ \\t]*//.*$/", ""))) > 0
+      try(section.query, null) != null ? (!try(section.all_jurisdictions, false) && length(regexall(local.obs_jurisdiction_table_read, replace(section.query, "/(?m)^[ \\t]*//.*$/", ""))) > 0) : false
     ]
   }
 
