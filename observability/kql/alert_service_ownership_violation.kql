@@ -13,6 +13,8 @@
 // Output (AC3): enums and a count. Who and which record are NOT in the alert:
 //   investigators find the request IDs with the query in ALERTS.md (hmcts.request.id),
 //   then the audit_log rows (actor and record IDs) with the same request ID.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where name == "security.ownership_violation"
 | extend
@@ -21,5 +23,6 @@ customEvents
     resource_type = tostring(customDimensions["security.resource_type"]),
     action = tostring(customDimensions["security.action"])
 | where outcome != "test"
-| summarize violations = sum(itemCount) by area, outcome, resource_type, action
-| project area, outcome, resource_type, action, violations
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
+| summarize violations = sum(itemCount) by area, jurisdiction, outcome, resource_type, action
+| project area, jurisdiction, outcome, resource_type, action, violations

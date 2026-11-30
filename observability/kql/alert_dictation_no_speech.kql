@@ -15,13 +15,17 @@
 // PT30M, frequency PT10M, severity 2, no dimensions. Higher than speech-unhealthy's 3:
 // one user's microphone is often the cause, so only several sessions at once point to
 // a service (Speech) problem.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where tostring(customDimensions["hmcts.journey.type"]) == "dictation.session"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend journey_id = tostring(customDimensions["hmcts.journey.id"])
 | summarize sessions = dcount(journey_id),
     failures = dcountif(journey_id, name == "dictation.no_speech_warning")
+    by jurisdiction
 | extend failed_pct = round(100.0 * failures / sessions, 1)
-| project failures, failed_pct
+| project jurisdiction, failures, failed_pct

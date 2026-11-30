@@ -14,14 +14,18 @@
 // (| where sessions >= N; heritage default 5) and fires on failed_pct > 10 over 30 min.
 // AC3: live_draft.failure_kind is an enum (network, auth, server) and sessions a count:
 // both are safe alert values (tests/check_kql_names.py).
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where tostring(customDimensions["hmcts.journey.type"]) == "dictation.session"
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend journey_id = tostring(customDimensions["hmcts.journey.id"]),
     failure_kind = tostring(customDimensions["live_draft.failure_kind"])
 | summarize sessions = dcount(journey_id),
     failures = dcountif(journey_id, name == "live_draft.autosave_stalled" and failure_kind != "auth")
+    by jurisdiction
 | extend failed_pct = round(100.0 * failures / sessions, 1)
-| project failed_pct, failures, sessions
+| project jurisdiction, failed_pct, failures, sessions

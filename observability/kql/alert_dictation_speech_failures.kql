@@ -13,13 +13,16 @@
 // failures = distinct dictation sessions affected (hmcts.journey.id), per error code.
 // AC3: speech.cancel_reason (an enum) and speech.error_code (a Speech SDK error code
 // name) are controlled values, safe in an alert (tests/check_kql_names.py).
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction (the code,
+// e.g. ET); "none" for telemetry without one (before the release, or no jurisdiction).
 customEvents
 | where name == "speech.unhealthy"
     or (name == "speech.canceled" and tostring(customDimensions["speech.cancel_reason"]) in ("Error", "StartFailed"))
 | extend area = coalesce(tostring(customDimensions["hmcts.area"]),
     tostring(split(tostring(customDimensions["hmcts.journey.type"]), ".")[0]))
 | where area == "dictation"
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
 | extend error_code = tostring(customDimensions["speech.error_code"]),
     journey_id = tostring(customDimensions["hmcts.journey.id"])
-| summarize failures = dcount(journey_id) by error_code
-| project error_code, failures
+| summarize failures = dcount(journey_id) by jurisdiction, error_code
+| project jurisdiction, error_code, failures

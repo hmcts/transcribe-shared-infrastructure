@@ -33,6 +33,29 @@ run "workbooks_and_tests_without_alerts" {
   }
 }
 
+# DIAAT-205: the Jurisdiction parameter filters the panels about work, and only those.
+run "jurisdiction_filter" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for view in values(local.obs_workbook_json) : contains([for parameter in view.items[1].content.parameters : parameter.name], "Jurisdiction")])
+    error_message = "Every workbook has the Jurisdiction parameter."
+  }
+
+  assert {
+    condition     = startswith([for item in local.obs_workbook_json["dictation"].items : item.content.query if item.name == "submissions"][0], local.obs_jurisdiction_filter)
+    error_message = "A panel on events (dictation submissions) follows the Jurisdiction filter."
+  }
+
+  assert {
+    condition = alltrue([
+      for panel in [["service-health", "dependency-up"], ["service-health", "dependency-health-changes"], ["ai-usage", "llm-errors"]] :
+      [for item in local.obs_workbook_json[panel[0]].items : !strcontains(item.content.query, "{Jurisdiction}") && endswith(item.content.title, " (all jurisdictions)") if item.name == panel[1]][0]
+    ])
+    error_message = "Panels on metrics (including \"hmcts.ai.requests\", a name, not the requests table) and panels marked all_jurisdictions ignore the filter and say so."
+  }
+}
+
 # Every alert query file has a rule, and every rule a query file and a runbook section.
 run "every_alert_query_has_a_rule" {
   command = plan
@@ -83,7 +106,7 @@ run "on_with_receivers" {
   }
 
   assert {
-    condition     = endswith(azurerm_monitor_scheduled_query_rules_alert_v2.observability["autosave-stalled"].criteria[0].query, "| project failed_pct, failures, sessions\n| where sessions >= 5")
+    condition     = endswith(azurerm_monitor_scheduled_query_rules_alert_v2.observability["autosave-stalled"].criteria[0].query, "| project jurisdiction, failed_pct, failures, sessions\n| where sessions >= 5")
     error_message = "The autosave alert counts only with enough active sessions."
   }
 

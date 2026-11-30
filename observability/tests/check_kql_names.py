@@ -87,6 +87,8 @@ SAFE_ALERT_COLUMNS = {
     # codes, sources, states and enums:
     "error_code", "source", "outcome", "state", "operation", "resource_type", "action",
     "feature", "area",
+    # DIAAT-205: a jurisdiction's code (e.g. ET; transcribe-api pattern [A-Za-z0-9_-]{1,32}):
+    "jurisdiction",
     # a client-side error's class name (transcribe-api pattern [A-Za-z][A-Za-z0-9_.]{0,63}):
     "error_type",
     # what failed (system names, never people or records):
@@ -97,6 +99,8 @@ SAFE_ALERT_ATTRIBUTES = {
     "dependency.name", "hmcts.error.code", "hmcts.failure.source", "hmcts.outcome",
     # DIAAT-205: the area (decision 1) and the journey type it falls back to.
     "hmcts.area", "hmcts.journey.type",
+    # DIAAT-205: the jurisdiction, by code (a controlled value, never content).
+    "hmcts.jurisdiction",
     "job.state", "security.action", "security.outcome", "security.resource_type",
     "speech.operation", "storage.operation", "hmcts.request.id", "hmcts.journey.id",
     # OBS-5: the AI feature (stage-name rule) and the speech mode (an enum).
