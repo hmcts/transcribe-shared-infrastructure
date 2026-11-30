@@ -1,5 +1,5 @@
 # Telemetry names the KQL in ./kql and ./validation may use: <kind> <name>. GENERATED, do not edit.
-# Source: transcribe-api @ 8d07ede (telemetry-contract.json, hmcts-otel conventions and
+# Source: transcribe-api @ 4526705 (telemetry-contract.json, hmcts-otel conventions and
 # src/transcribe_api). Regenerate: tests/generate_telemetry_names.py --app-repo <path>.
 # Checked by tests/check_kql_names.py.
 event audit.write_failed
@@ -173,6 +173,7 @@ metric transcription.jobs.oldest_waiting_age
 metric transcription.jobs.queue_depth
 metric transcription.jobs.running
 metric transcription.jobs.stuck
+metric transcription.jobs.stuck_by_jurisdiction
 metric transcription.jobs.waiting
 metric transcription.poller.last_success_age
 metric transcription.speech.call.duration

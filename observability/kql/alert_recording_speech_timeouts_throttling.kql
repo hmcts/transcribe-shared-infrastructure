@@ -6,10 +6,14 @@
 //   recording batch client, so no area filter: metric dimensions do not carry
 //   hmcts.area (decision 1). Counts calls, not jobs: retries count again.
 // Fires when failures > observability_alert_thresholds.speech_timeouts_throttling.
-// Output (AC3): the code and a count.
+// Output (AC3): the jurisdiction, the code and a count.
+// Jurisdiction (DIAAT-205): one row, and so one alert, per hmcts.jurisdiction, a dimension
+// of the counter (the job's, in whose journey the call is made); "none" outside a job, or
+// from a release of transcribe-api from before it.
 customMetrics
 | where name == "transcription.speech.call.failures"
 | extend error_code = tostring(customDimensions["hmcts.error.code"])
 | where error_code in ("speech.timeout", "speech.throttled")
-| summarize failures = sum(value) by error_code
-| project error_code, failures
+| extend jurisdiction = coalesce(tostring(customDimensions["hmcts.jurisdiction"]), "none")
+| summarize failures = sum(value) by jurisdiction, error_code
+| project jurisdiction, error_code, failures

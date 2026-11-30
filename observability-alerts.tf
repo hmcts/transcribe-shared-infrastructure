@@ -303,7 +303,7 @@ locals {
       aggregation = "Maximum"
       operator    = "GreaterThan"
       threshold   = local.obs_t.stuck_jobs
-      dimensions  = ["state"]
+      dimensions  = ["jurisdiction", "state"]
       window      = "PT15M"
       frequency   = "PT5M"
       owner       = "service"
@@ -331,7 +331,7 @@ locals {
       aggregation = "Maximum"
       operator    = "GreaterThan"
       threshold   = local.obs_t.failed_jobs_pct
-      dimensions  = ["source"]
+      dimensions  = ["jurisdiction", "source"]
       window      = "PT1H"
       frequency   = "PT15M"
       owner       = "service"
@@ -345,7 +345,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThan"
       threshold   = local.obs_t.speech_timeouts_throttling
-      dimensions  = ["error_code"]
+      dimensions  = ["jurisdiction", "error_code"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
@@ -359,7 +359,7 @@ locals {
       aggregation = "Total"
       operator    = "GreaterThan"
       threshold   = local.obs_t.speech_connection_failures
-      dimensions  = ["error_code"]
+      dimensions  = ["jurisdiction", "error_code"]
       window      = "PT30M"
       frequency   = "PT10M"
       owner       = "service"
